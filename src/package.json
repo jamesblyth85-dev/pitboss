@@ -1,0 +1,8 @@
+{
+  "name": "pitboss",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Pitboss: IPWEA stormwater pits and manholes, Civilmart headwalls and Humes reinforced concrete pipes as ACIS 3D solids in DXF, in the browser",
+  "scripts": { "build": "python3 build.py" },
+  "dependencies": { "manifold-3d": "3.5.5" }
+}

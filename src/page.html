@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitboss v1.5 &middot; pits, headwalls and pipes as 3D solids</title>
+<meta name="description" content="Pitboss: build IPWEA stormwater pits and manholes, Civilmart headwalls and Humes concrete pipes as ACIS 3D solids in DXF, in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23a4532c'/%3E%3Cg fill='none' stroke='%23f6ead2' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='17' y='17' width='30' height='30' rx='3.5'/%3E%3Crect x='23.5' y='23.5' width='17' height='17' rx='2'/%3E%3Crect x='29.5' y='29.5' width='5' height='5' rx='1'/%3E%3Cpath d='M8 28.5h9M8 35.5h9M47 28.5h9M47 35.5h9'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* Pitboss – workspace styling shared with Groundwork (same palette, type, chrome and brand mark style) */
+:root{
+  --c0:#1b1b1b; --c1:#262626; --c2:#2f2f2f; --c3:#3a3a3a; --c4:#4a4a4a; --c5:#5c5c5c;
+  --t0:#f2f2f2; --t1:#cfcfcf; --t2:#9a9a9a;
+  --ac:#a4532c; --acL:#d9894f; --cream:#f6ead2;
+  --warn:#ffd79a; --err:#ffb3b3;
+  --font:"Arial Narrow","Liberation Sans Narrow",Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--c0);color:var(--t0);font:14px/1.4 var(--font);overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+svg{display:block}
+#ws{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ---------- menu bar */
+#wsMenu{display:flex;align-items:center;height:28px;padding:0 4px;background:var(--c0);border-bottom:1px solid #111;flex:none;user-select:none}
+#wsMenu .wsMb{height:24px;background:transparent;border:0;border-radius:3px;color:var(--t1);font-size:12.5px;padding:0 10px;cursor:default}
+#wsMenu .wsMb:hover,#wsMenu .wsMb.open{background:var(--c3);color:#fff}
+#wsMenu .wsMsp{flex:1}
+#wsMenu .ib{width:26px;height:24px}
+#wsMenu .ib svg{width:17px;height:17px}
+#wsMenu .ib .fil{fill:currentColor;stroke:none;opacity:.55}
+#wsMenu .ib.off .fil{opacity:0}
+#wsMenu .ib.off{color:var(--t2)}
+#wsPop{position:fixed;z-index:80;min-width:250px;background:var(--c2);border:1px solid var(--c4);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:4px}
+#wsPop button{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;background:transparent;border:0;border-radius:4px;color:var(--t0);font-size:13.5px;padding:6px 12px;text-align:left;cursor:pointer}
+#wsPop button:hover{background:var(--c4)}
+#wsPop button small{color:var(--t2);font-size:12px}
+#wsPop hr{border:0;border-top:1px solid var(--c4);margin:4px 2px}
+
+/* ---------- icon buttons */
+.ib{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;background:transparent;color:var(--t0);border-radius:5px;cursor:pointer;flex:none;position:relative}
+.ib svg{width:24px;height:24px;pointer-events:none}
+.ib:hover:not(:disabled){background:var(--c4);border-color:#5a5a5a}
+.ib.on{background:#fff;color:#000;border-color:#fff}
+.ib:disabled{opacity:.3;cursor:default}
+
+/* ---------- top bar: brand, product switch, export */
+#wsTop{display:flex;align-items:center;gap:4px;padding:8px 10px 5px;background:var(--c1);border-bottom:1px solid #111;flex:none;min-height:64px}
+#wsMenuBtn{display:none}
+#wsBrand{display:flex;align-items:center;gap:10px;padding:2px 18px 2px 0;flex:none}
+.gwMark{display:inline-flex;width:42px;height:42px;flex:none}
+.gwMark svg{width:100%;height:100%}
+#wsBrand b{font-size:27px;letter-spacing:.05em;font-weight:800;color:var(--cream);white-space:nowrap;line-height:1}
+#wsBrand b i{font-style:normal;font-weight:300;color:var(--acL)}
+#wsMode{display:flex;flex:none;align-items:stretch;border:2px solid var(--ac);border-radius:12px;overflow:hidden;margin:0 14px 0 4px;background:#161616;box-shadow:0 0 0 3px rgba(164,83,44,.18)}
+#wsMode .mCap{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:800;letter-spacing:.14em;color:#fff;background:var(--ac);display:grid;place-items:center;padding:0 4px}
+#wsMode .wsModeB{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 11px;background:transparent;color:#8d8d8d;border:0;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+#wsMode .wsModeB + .wsModeB{border-left:1px solid #333}
+#wsMode .wsModeB:hover{background:#2c2c2c;color:#fff}
+#wsMode .wsModeB.on{background:#fff;color:#111}
+#wsMode .mN{width:26px;height:26px;border-radius:50%;border:1.6px solid currentColor;display:grid;place-items:center;font-weight:700;font-size:13px;line-height:1;flex:none}
+#wsMode .wsModeB.on .mN{background:var(--ac);border-color:var(--ac);color:#fff}
+#wsMode .mT{display:flex;flex-direction:column;line-height:1.15}
+#wsMode .mT b{font-size:15px;font-weight:800;white-space:nowrap}
+#wsMode .mT b .sh{display:none}
+#wsMode .mT small{font-size:11px;opacity:.75;white-space:nowrap}
+.wsg{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid var(--c4);align-self:stretch}
+.wsl{font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;margin:0 3px 0 2px;white-space:nowrap}
+#wsExp .btn{height:34px}
+#wsExp .btn svg{width:18px;height:18px}
+
+/* ---------- body: rail, panel, canvas, tools */
+#wsBody{flex:1;display:flex;min-height:0;position:relative}
+#wsRail{width:70px;background:var(--c1);border-right:1px solid #111;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;flex:none;overflow-y:auto;overflow-x:hidden}
+#wsRail .ib{width:64px;height:auto;min-height:44px;flex-direction:column;gap:2px;padding:5px 0 4px}
+#wsRail .ib svg{width:22px;height:22px}
+#wsRail .rl{font-size:10px;line-height:1.1;color:var(--t2);text-align:center;max-width:62px}
+#wsRail .ib:hover .rl{color:#fff}
+#wsRail .ib.on .rl{color:#111}
+#wsRail .wsRsep{flex:none;width:42px;height:1px;background:#3e3e3e;margin:5px 0}
+#wsRail .wsRsp{flex:1 0 0;min-height:0}
+#wsPanel{width:370px;background:var(--c2);border-right:1px solid #111;display:flex;flex-direction:column;flex:none;min-height:0}
+#wsPanelHd{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--c4);font-weight:600;font-size:15.5px;flex:none}
+#wsPanelHd span{flex:1}
+#wsPanelHd .ib{width:28px;height:28px}
+#wsPanelHd .ib svg{width:16px;height:16px}
+#wsPanelBd{flex:1;overflow:auto;padding:12px 14px 20px}
+body.wsNoLeft #wsRail,body.wsNoLeft #wsPanel,body.wsNoPanel #wsPanel{display:none}
+body.wsNoRight #wsTools{display:none}
+body.wsClean #wsTop{display:none}
+
+/* steps (one open at a time) */
+.stIntro{font-size:13.5px;color:#bbb;margin:0 0 10px;line-height:1.45}
+.stCard{border:1px solid #444;border-radius:10px;margin:0 0 8px;overflow:hidden;background:rgba(255,255,255,.02)}
+.stCard.on{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+.stCard h2{margin:0;font:inherit}
+.stHd{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;background:transparent;border:0;color:#eee;cursor:pointer;text-align:left}
+.stHd:hover{background:#333}
+.stN{width:28px;height:28px;border-radius:50%;border:1.6px solid #888;display:grid;place-items:center;font-weight:700;font-size:13.5px;line-height:1;flex:none;color:#ddd}
+.stCard.on .stN{background:var(--ac);border-color:var(--ac);color:#fff}
+.stT{font-size:15px;font-weight:700;flex:1}
+.stHd svg{width:16px;height:16px;color:#888;transition:transform .15s}
+.stCard.on .stHd svg{transform:rotate(180deg)}
+.stBd{padding:2px 12px 12px}
+.stNav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+.stNav .btn{min-height:36px;padding:6px 16px;font-size:14px}
+.foot{font-size:12px;color:var(--t2);line-height:1.5;margin:14px 2px 0}
+.about h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t2);border-bottom:1px solid var(--c4);padding:12px 0 5px;margin:4px 0 8px}
+.about p,.about li{font-size:13.5px;line-height:1.5;color:#d6d6d6;margin:0 0 8px}
+.about ul{margin:0 0 8px 18px;padding:0}
+.about .abHd{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+.about .abHd .gwMark{width:52px;height:52px}
+.about .abHd b{font-size:26px;letter-spacing:.05em;font-weight:800;color:var(--cream)}
+.about .abHd b i{font-style:normal;font-weight:300;color:var(--acL)}
+.about kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid #5c5c5c;border-bottom-width:2px;border-radius:4px;background:#2e2e2e;color:#e8e8e8;font:600 11px/16px Helvetica,Arial,sans-serif;text-align:center}
+
+/* fields */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 12px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label{font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f label i{font-style:normal;color:var(--t2)}
+.f input[type=number],.f input[type=text],.f select{width:100%;height:32px;border:1px solid var(--c4);border-radius:4px;background:var(--c0);color:var(--t0);padding:0 8px;font-size:14px;outline:none;min-width:0;font-variant-numeric:tabular-nums}
+.f input:focus,.f select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(164,83,44,.45)}
+.f input::placeholder{color:#777}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;border:1px solid var(--c5);background:var(--c3);border-radius:5px;padding:5px 9px;font-size:13.5px;line-height:1.2;color:var(--t0);cursor:pointer;min-width:0}
+.seg button:hover{background:var(--c4)}
+.seg button.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chips button{border:1px solid var(--c5);background:var(--c3);border-radius:5px;padding:4px 9px;font-size:13px;cursor:pointer;color:var(--t0);font-variant-numeric:tabular-nums}
+.chips button:hover{background:var(--c4)}
+.chips button.on{background:#fff;border-color:#fff;color:#000;font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;user-select:none;color:var(--t0)}
+.chk input{width:16px;height:16px;accent-color:#fff;flex:none}
+.hint{font-size:13px;color:var(--t2);margin:10px 0 0;line-height:1.45}
+.pipe{border:1px solid #444;border-radius:8px;padding:10px;margin-bottom:8px;background:#2a2a2a}
+.pipe .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pipe .ph input{flex:1;border:0;border-bottom:1px dashed #666;font-weight:700;font-size:14px;padding:2px 0;background:transparent;outline:none;min-width:0;color:var(--t0)}
+.pipe .ph input:focus{border-bottom-color:#fff}
+.pipe .tag{font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 7px;border-radius:4px;background:var(--c3);color:var(--t1);cursor:pointer;border:1px solid var(--c5);text-transform:uppercase}
+.pipe .tag.out{background:var(--ac);border-color:var(--ac);color:#fff}
+.pipe .x{border:0;background:transparent;color:var(--t2);cursor:pointer;font-size:20px;line-height:1;padding:0 2px}
+.pipe .x:hover{color:var(--err)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;border-radius:5px;border:1px solid var(--c5);background:var(--c3);color:var(--t0);padding:0 12px;cursor:pointer;font-size:13.5px;font-weight:600;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--c4)}
+.btn.primary{background:#fff;border-color:#fff;color:#000}
+.btn.primary:hover:not(:disabled){background:#e6e6e6}
+.btn.block{width:100%}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.small{height:30px;font-size:13px;padding:0 10px}
+.btn svg{width:18px;height:18px}
+.dl{display:grid;gap:8px;margin-top:12px}
+.dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.dimv{border:1px solid #444;border-radius:6px;padding:5px 8px;background:#262626;display:flex;flex-direction:column;min-width:0}
+.dimv span{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dimv b{font-size:16px;font-weight:700;color:var(--t0);font-variant-numeric:tabular-nums}
+.dimv i{font-style:normal;font-size:11px;color:var(--t2);line-height:1}
+.dims.est .dimv:not(:nth-child(-n+2)){border-color:#7a5a2a;background:#2f2618}
+
+/* ---------- canvas */
+#wsCanvas{flex:1;position:relative;min-width:0;overflow:hidden;background:radial-gradient(120% 95% at 50% 25%,#5c5c5c 0%,#505050 55%,#464646 100%)}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl:active{cursor:grabbing}
+canvas#gizmo{position:absolute;left:10px;bottom:8px;width:70px;height:70px;pointer-events:none}
+.busy{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:#fff;background:rgba(20,20,20,.92);border:1px solid #666;border-radius:16px;padding:4px 14px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ddd;font-size:15px;text-align:center;padding:20px}
+#wsZoomBox{position:absolute;right:10px;bottom:10px;z-index:7;display:flex;gap:2px;background:rgba(28,28,28,.9);border:1px solid #555;border-radius:6px;padding:2px;align-items:center}
+#wsZoomBox b{font-size:12.5px;min-width:52px;text-align:center;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- right panel: view tools, summary, legend */
+#wsTools{width:290px;background:var(--c1);border-left:1px solid #111;overflow-y:auto;overflow-x:hidden;flex:none;display:flex;flex-direction:column}
+.wsTg{padding:8px 10px 10px;border-bottom:1px solid var(--c4)}
+.wsTt{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.wsTt::before{content:"";width:0;height:0;border:4px solid transparent;border-top-color:var(--t2);border-bottom:0;margin-top:2px}
+#views{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#views .ib{width:auto;height:auto;flex-direction:column;gap:2px;padding:5px 0 4px}
+#views .ib svg{width:22px;height:22px}
+#views .rl{font-size:10.5px;color:var(--t2)}
+#views .ib:hover .rl{color:#fff}
+#views .ib.on .rl{color:#111}
+.hud{font-size:13px}
+.hud .t{font-weight:700;font-size:15px;margin-bottom:6px;line-height:1.25}
+.hud table{border-collapse:collapse;width:100%}
+.hud td{padding:3px 0;vertical-align:top;border-bottom:1px solid #333}
+.hud td:first-child{color:var(--t2);padding-right:10px}
+.hud td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--t0)}
+.hud .sep td{border-top:1px solid var(--c4);padding-top:6px}
+.warns{margin-top:10px;display:grid;gap:5px}
+.warns div{background:#2f2618;color:var(--warn);border-left:3px solid var(--acL);border-radius:4px;padding:6px 8px;font-size:12.5px;line-height:1.4}
+.warns div.err{background:#3a1f1f;color:var(--err);border-left-color:#e06060}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--t1)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend span[hidden]{display:none}
+.legend b{width:12px;height:12px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.35)}
+.mhint{font-size:12px;color:var(--t2);line-height:1.45;margin:8px 0 0}
+
+/* ---------- status bar */
+#wsStatus{height:28px;flex:none;display:flex;align-items:center;gap:12px;padding:0 10px;background:var(--c1);border-top:1px solid #111;font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden}
+#status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#status.err{color:var(--err)}
+.wsSep{width:1px;height:16px;background:var(--c4);flex:none}
+#unitSel{height:20px;padding:0 4px;font-size:11.5px;background:var(--c2);color:var(--t1);border:1px solid var(--c4);border-radius:4px}
+#wsDxf{height:20px;padding:0 9px;font:700 11px/18px var(--font);letter-spacing:.06em;border-radius:4px;border:1px solid var(--c4);color:var(--t2)}
+
+/* ---------- smaller screens */
+@media (max-width:1450px){ #wsMode .mT small{display:none} #wsMode .wsModeB{padding:6px 10px 6px 8px} }
+@media (max-width:1250px){ #wsTools{width:250px} #wsPanel{width:340px} #wsExp .btn.sec{display:none} #wsBrand b{font-size:23px} }
+@media (max-width:1050px){ #wsMode .mT b .lg{display:none} #wsMode .mT b .sh{display:inline} #wsExp .wsl{display:none} }
+
+/* ---------- tablets and small laptops: view tools and summary float over the model */
+@media (max-width:1100px){
+  #wsTools{display:contents}
+  #wsZoomBox,#legendBox{display:none!important}
+  #hudBox{position:absolute;top:8px;right:8px;left:auto;width:290px;max-width:calc(100% - 16px);max-height:calc(100% - 90px);overflow:auto;z-index:5;background:rgba(27,27,27,.9);border:1px solid #444;border-radius:8px;padding:8px 10px}
+  #hudBox .wsTt{display:none}
+  #hudBox:not(.open) .hud table,#hudBox:not(.open) .hud .warns div:not(.err){display:none}
+  #hudBox .hud .t{cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:0}
+  #hudBox.open .hud .t{margin-bottom:6px}
+  #hudBox .hud .t::after{content:"";border:5px solid transparent;border-top-color:var(--t2);border-bottom:0;margin-top:3px;flex:none}
+  #hudBox.open .hud .t::after{transform:rotate(180deg);margin-top:-3px}
+  #viewsBox{position:absolute;left:calc(50% + 220px);transform:translateX(-50%);bottom:10px;z-index:5;background:rgba(27,27,27,.92);border:1px solid #555;border-radius:8px;padding:3px}
+  body.wsNoLeft #viewsBox,body.wsNoPanel #viewsBox{left:calc(50% + 35px)}
+  #viewsBox .wsTt{display:none}
+  #views{grid-template-columns:repeat(7,46px);gap:1px}
+  canvas#gizmo{bottom:74px}
+  #wsPanel{width:330px}
+}
+/* ---------- phone: the model on its own, the steps in a drawer */
+@media (max-width:760px){
+  #wsMenu,#wsRail,#wsFoot,#wsFoot + .wsSep,#wsZoomBox,#wsDxf,#wsExp .wsl,#wsExp .btn.sec,#wsMode .mCap,#legendBox{display:none!important}
+  #wsTop{min-height:0;padding:7px 8px;gap:6px;flex-wrap:nowrap}
+  #wsMenuBtn{display:inline-flex;width:40px;height:40px}
+  #wsBrand{padding:0;gap:0}
+  #wsBrand b{display:none}
+  .gwMark{width:34px;height:34px}
+  #wsMode{margin:0 2px;flex:1 1 auto;min-width:0;box-shadow:none}
+  #wsMode .wsModeB{flex:1;justify-content:center;padding:6px 4px;gap:5px;min-width:0}
+  #wsMode .mN{width:20px;height:20px;font-size:11px}
+  #wsMode .mT b{font-size:13px}
+  #wsExp{border-left:0;padding:0}
+  #wsExp .btn.primary{width:40px;height:40px;padding:0}
+  #wsExp .btn.primary .tx{display:none}
+  #wsPanel{position:absolute;inset:0;z-index:30;width:100%;border-right:0;display:none}
+  body.drawer #wsPanel{display:flex}
+  #wsPanelHd{padding:8px 12px}
+  #hudBox{left:8px;right:auto;width:auto}
+  .hud{font-size:12px}
+  .hud .t{font-size:13px;margin-bottom:3px}
+  .hud .hide-m{display:none}
+  .hud td{border-bottom:0;padding:1px 0}
+  .warns div{font-size:11.5px;padding:4px 7px}
+  #viewsBox,body.wsNoLeft #viewsBox,body.wsNoPanel #viewsBox{left:50%}
+  .f input[type=number],.f input[type=text],.f select{font-size:16px;height:36px}
+  #wsStatus{gap:8px}
+}
+</style>
+</head>
+<body>
+<div id="ws">
+  <div id="wsMenu" role="menubar">
+    <button class="wsMb" type="button" data-menu="file">File</button><button class="wsMb" type="button" data-menu="view">View</button><button class="wsMb" type="button" data-menu="help">Help</button>
+    <span class="wsMsp"></span>
+    <button class="ib" type="button" id="wsTgLeft" title="Show or hide the side panel and rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16"/><path class="fil" d="M3.5 4.5h5v15h-5z"/></svg></button>
+    <button class="ib" type="button" id="wsTgRight" title="Show or hide the view and summary panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M15 4v16"/><path class="fil" d="M15.5 4.5h5v15h-5z"/></svg></button>
+    <button class="ib" type="button" id="wsTgClean" title="Clean screen: hide or show all the panels and the top bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+  <div id="wsTop">
+    <button class="ib" type="button" id="wsMenuBtn" title="Steps and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    <div id="wsBrand"><span class="gwMark"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#a4532c"/><g fill="none" stroke="#f6ead2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="17" width="30" height="30" rx="3.5"/><rect x="23.5" y="23.5" width="17" height="17" rx="2"/><rect x="29.5" y="29.5" width="5" height="5" rx="1"/><path d="M8 28.5h9M8 35.5h9M47 28.5h9M47 35.5h9"/></g></svg></span><b>PIT<i>BOSS</i></b></div>
+    <div id="wsMode" role="tablist"><span class="mCap">PRODUCT</span>
+      <button type="button" class="wsModeB" data-k="pit" aria-label="Pits &amp; manholes" title="IPWEA Queensland stormwater pits, gully pits and manholes"><span class="mN">1</span><span class="mT"><b><span class="lg">Pits &amp; manholes</span><span class="sh">Pits</span></b><small>IPWEA standard drawings</small></span></button>
+      <button type="button" class="wsModeB" data-k="headwall" aria-label="Headwalls" title="Civilmart precast pipe headwalls and Q-Seal headwalls"><span class="mN">2</span><span class="mT"><b><span class="lg">Headwalls</span><span class="sh">Headwalls</span></b><small>Civilmart catalogue</small></span></button>
+      <button type="button" class="wsModeB" data-k="pipe" aria-label="Pipes" title="Humes steel reinforced concrete pipes: flush joint and rubber ring joint"><span class="mN">3</span><span class="mT"><b><span class="lg">Pipes</span><span class="sh">Pipes</span></b><small>Humes RCP</small></span></button>
+    </div>
+    <div class="wsg" id="wsExp"><span class="wsl">Export</span>
+      <button type="button" class="btn primary" id="dlSolidTop" title="Download the DXF with ACIS 3D solids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v5a1 1 0 001 1h14a1 1 0 001-1v-5"/><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/></svg><span class="tx">DXF – 3D solids</span></button>
+      <button type="button" class="btn sec" id="dlFacesTop" title="Download the DXF as a 3DFACE mesh, for software that cannot read ACIS">3DFACE mesh</button>
+    </div>
+  </div>
+  <div id="wsBody">
+    <nav id="wsRail"></nav>
+    <aside id="wsPanel"><div id="wsPanelHd"><span id="wsPanelT">Steps</span><button class="ib" type="button" id="wsPanelX" title="Close the side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="wsPanelBd"><div id="panel"></div></div></aside>
+    <main id="wsCanvas">
+      <canvas id="gl"></canvas>
+      <canvas id="gizmo" width="140" height="140"></canvas>
+      <div class="busy" id="busy" hidden>Building&hellip;</div>
+      <div id="wsZoomBox"><button class="ib" type="button" data-z="out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6"/></svg></button><b id="zoomPct" title="Zoom: 100% shows the whole model">100%</b><button class="ib" type="button" data-z="in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button><button class="ib" type="button" data-z="fit" title="Fit the model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg></button></div>
+    </main>
+    <aside id="wsTools">
+      <div class="wsTg" id="viewsBox"><div class="wsTt">View</div>
+        <div id="views">
+          <button class="ib on" type="button" data-v="iso" title="Isometric view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg><span class="rl">Iso</span></button>
+          <button class="ib" type="button" data-v="plan" title="Plan: looking straight down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="8.5" y="8.5" width="7" height="7"/></svg><span class="rl">Plan</span></button>
+          <button class="ib" type="button" data-v="front" title="Front elevation (looking along +Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 20V8h16v12z"/><path d="M2.5 20h19"/><circle cx="12" cy="14" r="2.6"/></svg><span class="rl">Front</span></button>
+          <button class="ib" type="button" data-v="side" title="Side elevation (looking along −X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 20V8h10v12z"/><path d="M2.5 20h19M7 14H3M21 14h-4"/></svg><span class="rl">Side</span></button>
+          <button class="ib" type="button" data-t="section" title="Cutaway: cut the model through its middle to see inside"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M12 12 3.5 7.5"/></svg><span class="rl">Cutaway</span></button>
+          <button class="ib" type="button" data-t="grid" title="Show the finished surface level as a grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 15 9 11.5l12.5 2.5L15 18z"/><path d="M5.8 13.2 18.2 16M12 12l-3 4.2"/></svg><span class="rl">Surface</span></button>
+          <button class="ib" type="button" data-t="fit" title="Fit the model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg><span class="rl">Fit</span></button>
+        </div>
+      </div>
+      <div class="wsTg" id="hudBox"><div class="wsTt">Summary</div><div class="hud" id="hud"><div class="t">Loading geometry kernel&hellip;</div></div></div>
+      <div class="wsTg" id="legendBox"><div class="wsTt">Legend</div>
+        <div class="legend"><span><b style="background:#d2d4d6"></b>Concrete</span><span class="lg-grate"><b style="background:#45484e"></b>Grate &amp; frame</span><span class="lg-pipe"><b style="background:#7f8a96"></b>Pipe stubs</span><span><b style="background:#d9894f"></b>Cut face</span></div>
+        <p class="mhint">Drag to orbit, right-drag or Shift-drag to pan, wheel to zoom. Two fingers pan and pinch on a touch screen.</p>
+      </div>
+    </aside>
+  </div>
+  <div id="wsStatus"><div id="status"></div><span class="wsSep"></span><span id="wsFoot">Pitboss v1.5 &middot; Developed by James Blyth using Claude.</span><span class="wsSep"></span><select id="unitSel" title="Drawing units of the exported DXF"><option value="m">METRES</option><option value="mm">MILLIMETRES</option></select><span class="wsSep"></span><span id="wsDxf" title="Exports are R2010 DXF with ACIS 3D solids; Z is up">R2010 DXF</span></div>
+</div>
+<script>/*__CORE__*/</script>
+<script>/*__DATA__*/</script>
+<script type="module">/*__MANIFOLD__*/
+/*__UI__*/</script>
+</body>
+</html>
