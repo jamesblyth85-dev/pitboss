@@ -1,4 +1,4 @@
-# Pitboss v1.5
+# Pitboss v1.6
 
 **IPWEA stormwater pits and manholes, Civilmart headwalls and Humes concrete pipes, as ACIS 3D solids, straight into CAD.**
 
@@ -9,6 +9,13 @@ DXF** (R2010) for AutoCAD, Civil 3D and BricsCAD.
 **Live tool:** open `index.html` (on GitHub Pages it is the page at this folder's URL).
 Everything runs in the browser: nothing is uploaded anywhere, it works offline once
 loaded, and your last settings are remembered in the browser.
+
+## Password
+
+The page opens on a black screen with a password prompt; the tool appears once the right
+password is entered (it asks again each time the page is opened). Only a SHA-256 hash of the
+password is kept in the page. This keeps casual visitors out; it is not real security, since
+the page and its source are public.
 
 ## Look and layout
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pitboss v1.5 &middot; pits, headwalls and pipes as 3D solids</title>
+<title>Pitboss v1.6 &middot; pits, headwalls and pipes as 3D solids</title>
 <meta name="description" content="Pitboss: build IPWEA stormwater pits and manholes, Civilmart headwalls and Humes concrete pipes as ACIS 3D solids in DXF, in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23a4532c'/%3E%3Cg fill='none' stroke='%23f6ead2' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='17' y='17' width='30' height='30' rx='3.5'/%3E%3Crect x='23.5' y='23.5' width='17' height='17' rx='2'/%3E%3Crect x='29.5' y='29.5' width='5' height='5' rx='1'/%3E%3Cpath d='M8 28.5h9M8 35.5h9M47 28.5h9M47 35.5h9'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -256,9 +256,84 @@ canvas#gizmo{position:absolute;left:10px;bottom:8px;width:70px;height:70px;point
   .f input[type=number],.f input[type=text],.f select{font-size:16px;height:36px}
   #wsStatus{gap:8px}
 }
+
+/* ---------- password gate: a black screen with the prompt in the centre until the password is entered */
+html{background:#000}
+body.locked #ws{visibility:hidden}
+#gate{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;padding:20px}
+#gate form{width:min(300px,100%);display:flex;flex-direction:column;gap:10px;background:#141414;border:1px solid #333;border-radius:10px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#gate label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+#gate input{height:44px;border:1px solid #4a4a4a;border-radius:6px;background:#000;color:#f2f2f2;padding:0 12px;font-size:20px;letter-spacing:.3em;outline:none;text-align:center}
+#gate input:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(164,83,44,.5)}
+#gate button{height:40px;border:0;border-radius:6px;background:#fff;color:#000;font-weight:700;font-size:15px;cursor:pointer}
+#gate button:hover{background:#e6e6e6}
+#gate .msg{min-height:18px;font-size:13px;color:#ffb3b3;text-align:center}
+#gate form.shake{animation:gateShake .35s}
+@keyframes gateShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <form id="gateF" autocomplete="off" novalidate>
+    <label id="gateT" for="pwIn">Password</label>
+    <input id="pwIn" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="pwMsg">
+    <button id="pwGo" type="submit">Enter</button>
+    <div class="msg" id="pwMsg" role="alert" aria-live="assertive"></div>
+  </form>
+</div>
+<script>
+(function () {
+  // compact SHA-256 (UTF-8 string in, hex out); constants derived from the primes
+  function sha256(str) {
+    const rr = (v, n) => (v >>> n) | (v << (32 - n));
+    const K = [], H = [];
+    for (let n = 2, c = 0; c < 64; n++) {
+      let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; }
+      if (!p) continue;
+      if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0;
+      K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0;
+    }
+    const bytes = Array.from(new TextEncoder().encode(str));
+    const bl = bytes.length * 8;
+    bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bl >>> (i * 8)) & 255);
+    const w = new Array(64);
+    for (let o = 0; o < bytes.length; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24) | (bytes[o + 4 * i + 1] << 16) | (bytes[o + 4 * i + 2] << 8) | bytes[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  // only a hash of the password is kept in the page
+  var HASH = 'e79cbae8ab138b7673e0865a953f487e70385eecece6687f1ce92d0904aaed17';
+  var f = document.getElementById('gateF'), inp = document.getElementById('pwIn'), msg = document.getElementById('pwMsg');
+  setTimeout(function () { inp.focus(); }, 0);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (sha256('pitboss:' + inp.value.trim()) === HASH) {
+      document.body.classList.remove('locked');
+      var g = document.getElementById('gate'); if (g) g.remove();
+      window.dispatchEvent(new Event('resize'));
+    } else {
+      msg.textContent = 'Incorrect password';
+      inp.value = ''; inp.focus();
+      f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    }
+  });
+  inp.addEventListener('input', function () { msg.textContent = ''; });
+})();
+</script>
 <div id="ws">
   <div id="wsMenu" role="menubar">
     <button class="wsMb" type="button" data-menu="file">File</button><button class="wsMb" type="button" data-menu="view">View</button><button class="wsMb" type="button" data-menu="help">Help</button>
@@ -308,7 +383,7 @@ canvas#gizmo{position:absolute;left:10px;bottom:8px;width:70px;height:70px;point
       </div>
     </aside>
   </div>
-  <div id="wsStatus"><div id="status"></div><span class="wsSep"></span><span id="wsFoot">Pitboss v1.5 &middot; Developed by James Blyth using Claude.</span><span class="wsSep"></span><select id="unitSel" title="Drawing units of the exported DXF"><option value="m">METRES</option><option value="mm">MILLIMETRES</option></select><span class="wsSep"></span><span id="wsDxf" title="Exports are R2010 DXF with ACIS 3D solids; Z is up">R2010 DXF</span></div>
+  <div id="wsStatus"><div id="status"></div><span class="wsSep"></span><span id="wsFoot">Pitboss v1.6 &middot; Developed by James Blyth using Claude.</span><span class="wsSep"></span><select id="unitSel" title="Drawing units of the exported DXF"><option value="m">METRES</option><option value="mm">MILLIMETRES</option></select><span class="wsSep"></span><span id="wsDxf" title="Exports are R2010 DXF with ACIS 3D solids; Z is up">R2010 DXF</span></div>
 </div>
 <script>/* Pitboss (formerly Mosh Pit): pit / access chamber solid builder + ACIS (SAT 7.0) DXF writer.
  * Geometry built in millimetres, Z up, Z = 0 at surface (top of walls / roof),
@@ -1826,7 +1901,7 @@ canvas#gizmo{position:absolute;left:10px;bottom:8px;width:70px;height:70px;point
       rec[v.idx] = `vertex $-1 -1 $-1 $${v.edge} $${v.pt} #`;
       rec[v.pt] = `point $-1 -1 $-1 ${fmt(p[0])} ${fmt(p[1])} ${fmt(p[2])} #`;
     }
-    const prod = 'Pitboss v1.5 ACIS Builder';
+    const prod = 'Pitboss v1.6 ACIS Builder';
     const lines = ['700 0 1 0', `@${prod.length} ${prod} @12 ACIS 32.0 NT @24 ${satDate(new Date())}`, '1 9.9999999999999995e-007 1e-010'];
     for (const r of rec) lines.push(r);
     lines.push('End-of-ACIS-data');
@@ -2427,7 +2502,7 @@ function buildRail() {
 function renderAbout() {
   const P = (t) => h('p', {}, t);
   panel.append(h('div', { class: 'about' },
-    h('div', { class: 'abHd' }, document.querySelector('#wsBrand .gwMark').cloneNode(true), h('div', {}, h('b', {}, 'PIT', h('i', {}, 'BOSS')), h('div', { style: 'color:var(--t2);font-size:13px' }, 'Version 1.5 · a companion to Groundwork (formerly Mosh Pit)'))),
+    h('div', { class: 'abHd' }, document.querySelector('#wsBrand .gwMark').cloneNode(true), h('div', {}, h('b', {}, 'PIT', h('i', {}, 'BOSS')), h('div', { style: 'color:var(--t2);font-size:13px' }, 'Version 1.6 · a companion to Groundwork (formerly Mosh Pit)'))),
     P('Pitboss builds stormwater pits, headwalls and concrete pipes as ACIS 3D solids in a DXF (R2010) for AutoCAD, Civil 3D and BricsCAD. Everything runs in your browser: nothing is uploaded, it works offline once loaded, and your last settings are remembered on this device.'),
     h('h3', {}, 'What it builds'),
     h('ul', {}, h('li', {}, 'Pits & manholes: IPWEA Queensland kerb inlet, field inlet and anti-ponding gullies, access chambers (circular and rectangular), chambers under gullies, kerb & channel transitions, pipe holes and stubs.'),
@@ -2445,7 +2520,7 @@ function renderAbout() {
     h('ul', {}, h('li', {}, 'IPWEA Queensland standard drawings (DS-010, DS-050, DS-060 to DS-068, RS-080), as interpreted for this tool.'), h('li', {}, 'Civilmart product catalogue, headwalls pp.30–31.'), h('li', {}, 'Humes Concrete Pipe Reference Manual, Tables 3.1, 4.2 and 4.3.')),
     P('Check the output against the current standard drawings, manufacturer data, the project drawings and the local council’s requirements before relying on it. Not affiliated with or endorsed by IPWEA, Civilmart or Humes.'),
     h('h3', {}, 'Credits'),
-    P('Pitboss v1.5 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0).'),
+    P('Pitboss v1.6 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0).'),
     h('div', { class: 'stNav' }, h('button', { type: 'button', class: 'btn', onclick: () => { PANE = 'steps'; render(); } }, '‹ Back to the steps'))));
 }
 

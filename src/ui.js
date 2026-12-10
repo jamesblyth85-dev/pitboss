@@ -286,7 +286,7 @@ function buildRail() {
 function renderAbout() {
   const P = (t) => h('p', {}, t);
   panel.append(h('div', { class: 'about' },
-    h('div', { class: 'abHd' }, document.querySelector('#wsBrand .gwMark').cloneNode(true), h('div', {}, h('b', {}, 'PIT', h('i', {}, 'BOSS')), h('div', { style: 'color:var(--t2);font-size:13px' }, 'Version 1.5 · a companion to Groundwork (formerly Mosh Pit)'))),
+    h('div', { class: 'abHd' }, document.querySelector('#wsBrand .gwMark').cloneNode(true), h('div', {}, h('b', {}, 'PIT', h('i', {}, 'BOSS')), h('div', { style: 'color:var(--t2);font-size:13px' }, 'Version 1.6 · a companion to Groundwork (formerly Mosh Pit)'))),
     P('Pitboss builds stormwater pits, headwalls and concrete pipes as ACIS 3D solids in a DXF (R2010) for AutoCAD, Civil 3D and BricsCAD. Everything runs in your browser: nothing is uploaded, it works offline once loaded, and your last settings are remembered on this device.'),
     h('h3', {}, 'What it builds'),
     h('ul', {}, h('li', {}, 'Pits & manholes: IPWEA Queensland kerb inlet, field inlet and anti-ponding gullies, access chambers (circular and rectangular), chambers under gullies, kerb & channel transitions, pipe holes and stubs.'),
@@ -304,7 +304,7 @@ function renderAbout() {
     h('ul', {}, h('li', {}, 'IPWEA Queensland standard drawings (DS-010, DS-050, DS-060 to DS-068, RS-080), as interpreted for this tool.'), h('li', {}, 'Civilmart product catalogue, headwalls pp.30–31.'), h('li', {}, 'Humes Concrete Pipe Reference Manual, Tables 3.1, 4.2 and 4.3.')),
     P('Check the output against the current standard drawings, manufacturer data, the project drawings and the local council’s requirements before relying on it. Not affiliated with or endorsed by IPWEA, Civilmart or Humes.'),
     h('h3', {}, 'Credits'),
-    P('Pitboss v1.5 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0).'),
+    P('Pitboss v1.6 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0).'),
     h('div', { class: 'stNav' }, h('button', { type: 'button', class: 'btn', onclick: () => { PANE = 'steps'; render(); } }, '‹ Back to the steps'))));
 }
 
