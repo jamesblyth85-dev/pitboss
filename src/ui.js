@@ -304,7 +304,7 @@ function renderAbout() {
     h('ul', {}, h('li', {}, 'IPWEA Queensland standard drawings (DS-010, DS-050, DS-060 to DS-068, RS-080), as interpreted for this tool.'), h('li', {}, 'Civilmart product catalogue, headwalls pp.30–31.'), h('li', {}, 'Humes Concrete Pipe Reference Manual, Tables 3.1, 4.2 and 4.3.')),
     P('Check the output against the current standard drawings, manufacturer data, the project drawings and the local council’s requirements before relying on it. Not affiliated with or endorsed by IPWEA, Civilmart or Humes.'),
     h('h3', {}, 'Credits'),
-    P('Pitboss v1.6 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0).'),
+    P('Pitboss v1.7 · Developed by James Blyth using Claude. Geometry kernel: manifold-3d (Apache License 2.0). DWG writing: acadrust (Mozilla Public License 2.0).'),
     h('div', { class: 'stNav' }, h('button', { type: 'button', class: 'btn', onclick: () => { PANE = 'steps'; render(); } }, '‹ Back to the steps'))));
 }
 
@@ -540,7 +540,8 @@ function renderSteps() {
       chk('Split faces with holes (compatibility mode)', 'E', 'splitHoles', { noGeom: true })),
     h('div', { class: 'dl' },
       h('button', { type: 'button', class: 'btn primary block', id: 'dlSolid', onclick: () => download('solid') }, dlIcon(), 'Download DXF – 3D solids'),
-      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh')),
+      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh'),
+      h('button', { type: 'button', class: 'btn block', id: 'dlSolidDwg', title: 'The same drawing as an AutoCAD DWG (2018 format)', onclick: () => download('solid', true) }, 'Download DWG – 3D solids')),
     h('p', { class: 'hint' }, planHint()),
     h('p', { class: 'hint' }, 'Solids are ACIS 3DSOLIDs in an R2010 DXF (AutoCAD, Civil 3D, BricsCAD). Use the 3DFACE mesh for software that can’t read ACIS, such as 12d. Block insertion point = ' + (isKerbFam(P) && !roof ? 'channel invert at the inlet (top of the pit walls) at the centre of the internal plan; top of kerb is ' + (P.type === 'anti' ? 'the kerb profile height plus the channel drop' : P.lintel.top) + ' above it.' : 'top of structure at the centre of the internal plan.')),
   ];
@@ -606,7 +607,8 @@ function renderHeadwall() {
       chk('Split faces with holes (compatibility mode)', 'E', 'splitHoles', { noGeom: true })),
     h('div', { class: 'dl' },
       h('button', { type: 'button', class: 'btn primary block', id: 'dlSolid', onclick: () => download('solid') }, dlIcon(), 'Download DXF – 3D solids'),
-      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh')),
+      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh'),
+      h('button', { type: 'button', class: 'btn block', id: 'dlSolidDwg', title: 'The same drawing as an AutoCAD DWG (2018 format)', onclick: () => download('solid', true) }, 'Download DWG – 3D solids')),
     h('p', { class: 'hint' }, planHint()),
     h('p', { class: 'hint' }, `+X runs downstream (out of the pipe), +Y to the left looking downstream, +Z up; rotation turns +X. Insertion point = ${H.datum === 'under' ? 'underside' : 'pipe invert'} at the back face on the pipe centreline. Snap points: pipe invert, cut-out invert and apron top at the toe.`),
   ];
@@ -717,7 +719,8 @@ function renderPipe() {
       chk('Split faces with holes (compatibility mode)', 'E', 'splitHoles', { noGeom: true })),
     h('div', { class: 'dl' },
       h('button', { type: 'button', class: 'btn primary block', id: 'dlSolid', onclick: () => download('solid') }, dlIcon(), 'Download DXF – 3D solids'),
-      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh')),
+      h('button', { type: 'button', class: 'btn block', id: 'dlFaces', onclick: () => download('faces') }, 'Download DXF – 3DFACE mesh'),
+      h('button', { type: 'button', class: 'btn block', id: 'dlSolidDwg', title: 'The same drawing as an AutoCAD DWG (2018 format)', onclick: () => download('solid', true) }, 'Download DWG – 3D solids')),
     h('p', { class: 'hint' }, planHint()),
     h('p', { class: 'hint' }, `+X runs down the pipe (with the flow), +Y to the left, +Z up; rotation turns +X. Insertion point = internal invert at ${Q.type === 'fj' ? 'the upstream joint line' : 'the socket shoulder'}. Snap points: invert at each end, obvert, and NEXT PIPE (effective length + nominal laying gap downstream), where the next pipe’s insertion point goes.`),
   ];
@@ -797,7 +800,7 @@ function rebuild() {
   }
   busy.hidden = true;
   updateHud();
-  for (const id of ['dlSolid', 'dlFaces', 'dlSolidTop', 'dlFacesTop']) { const b = document.getElementById(id); if (b) b.disabled = !model || !!modelErr; }
+  for (const id of ['dlSolid', 'dlFaces', 'dlSolidDwg', 'dlSolidTop', 'dlFacesTop', 'dlSolidDwgTop']) { const b = document.getElementById(id); if (b) b.disabled = !model || !!modelErr; }
   setStatus();
 }
 
@@ -865,7 +868,7 @@ function updateHud() {
 }
 
 // --------------------------------------------------------------- export
-function download(format) {
+function download(format, asDwg) {   // asDwg: the same DXF, written as a DWG (AutoCAD 2018 format) by the engine in the page
   if (!model) return;
   const E = S.E;
   const block = (E.block || autoBlockName()).trim();
@@ -875,14 +878,22 @@ function download(format) {
     template: DXF_TEMPLATE, format, units: E.units, placement: E.placement,
     x: E.x, y: E.y, z: E.z, rot: E.rot, block, layers, invertPoints: E.invertPoints, splitHoles: E.splitHoles, planView: !!E.planView,
   });
-  const name = `${block.replace(/[^A-Za-z0-9_\-]+/g, '_')}_${format === 'faces' ? '3DFACE' : '3D-SOLID'}.dxf`;
-  const blob = new Blob([dxf], { type: 'application/dxf' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  const base = `${block.replace(/[^A-Za-z0-9_\-]+/g, '_')}_${format === 'faces' ? '3DFACE' : '3D-SOLID'}`;
+  const save = (blob, name) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  };
+  if (asDwg) {
+    setStatus('Creating the DWG…');
+    window.DwgBridge.dxfToDwg(dxf).then(r => { save(r.blob, base + '.dwg'); setStatus('DWG saved (AutoCAD 2018 format).'); })
+      .catch(e => setStatus('The DWG could not be made: ' + (e.message || e)));
+    return;
+  }
+  save(new Blob([dxf], { type: 'application/dxf' }), base + '.dxf');
 }
 
 // --------------------------------------------------------------- viewer
@@ -1129,6 +1140,8 @@ const MENUS = {
   file: () => [
     ['Download DXF – 3D solids', () => download('solid'), 'ACIS'],
     ['Download DXF – 3DFACE mesh', () => download('faces'), 'mesh'],
+    ['Download DWG – 3D solids', () => download('solid', true), 'ACIS'],
+    ['Download DWG – 3DFACE mesh', () => download('faces', true), 'mesh'],
     null,
     [`Reset ${KIND_LABEL[S.K].toLowerCase()} to the defaults`, resetKind],
   ],
@@ -1155,6 +1168,7 @@ function wireWorkspace() {
   document.querySelectorAll('#wsMode .wsModeB').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.k)));
   document.getElementById('dlSolidTop').addEventListener('click', () => download('solid'));
   document.getElementById('dlFacesTop').addEventListener('click', () => download('faces'));
+  document.getElementById('dlSolidDwgTop').addEventListener('click', () => download('solid', true));
   document.getElementById('unitSel').addEventListener('change', (e) => {
     const val = e.target.value; if (val === S.E.units) return;
     const f = val === 'mm' ? 1000 : 0.001; for (const k of ['x', 'y', 'z']) S.E[k] = +(S.E[k] * f).toFixed(6);

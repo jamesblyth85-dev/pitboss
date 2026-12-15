@@ -1,4 +1,4 @@
-# Pitboss v1.6
+# Pitboss v1.7
 
 **IPWEA stormwater pits and manholes, Civilmart headwalls and Humes concrete pipes, as ACIS 3D solids, straight into CAD.**
 
@@ -9,6 +9,13 @@ DXF** (R2010) for AutoCAD, Civil 3D and BricsCAD.
 **Live tool:** open `index.html` (on GitHub Pages it is the page at this folder's URL).
 Everything runs in the browser: nothing is uploaded anywhere, it works offline once
 loaded, and your last settings are remembered in the browser.
+
+## DWG
+
+Every download is also offered as a DWG (AutoCAD 2018 format): the DXF is written in the page as a DWG by acadrust
+(https://github.com/hakanaktt/acadrust, Mozilla Public License 2.0, compiled to WebAssembly and bundled in `index.html`;
+its loader is `src/vendor/dwgkit.js`). AutoCAD notes on opening that the file was not saved by an Autodesk program: that is
+expected, choose to continue.
 
 ## Password
 

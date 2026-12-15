@@ -18,6 +18,8 @@ lic = '/* manifold-3d (Apache-2.0) https://github.com/elalish/manifold */\n'
 data = 'const DXF_TEMPLATE = ' + json.dumps(tmpl) + ';\nconst WASM_B64 = "' + wasm + '";'
 for s in (core, ui, man, data):
     assert '</script' not in s.lower()
-out = page.replace('/*__CORE__*/', core).replace('/*__DATA__*/', data).replace('/*__MANIFOLD__*/', lic + man).replace('/*__UI__*/', ui)
+kit, kitwasm = rd('vendor/dwgkit.js'), rd('vendor/cadwasm.wasm.gz.b64').strip()   # DWG writing: acadrust (MPL-2.0) as WebAssembly, with its loader
+assert '</script' not in kit.lower()
+out = page.replace('/*__DWGWASM__*/', kitwasm).replace('/*__DWGKIT__*/', kit).replace('/*__CORE__*/', core).replace('/*__DATA__*/', data).replace('/*__MANIFOLD__*/', lic + man).replace('/*__UI__*/', ui)
 open(os.path.join(here, '..', 'index.html'), 'w').write(out)
 print(f'index.html written, {len(out) / 1e6:.2f} MB')

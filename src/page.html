@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pitboss v1.6 &middot; pits, headwalls and pipes as 3D solids</title>
+<title>Pitboss v1.7 &middot; pits, headwalls and pipes as 3D solids</title>
 <meta name="description" content="Pitboss: build IPWEA stormwater pits and manholes, Civilmart headwalls and Humes concrete pipes as ACIS 3D solids in DXF, in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23a4532c'/%3E%3Cg fill='none' stroke='%23f6ead2' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='17' y='17' width='30' height='30' rx='3.5'/%3E%3Crect x='23.5' y='23.5' width='17' height='17' rx='2'/%3E%3Crect x='29.5' y='29.5' width='5' height='5' rx='1'/%3E%3Cpath d='M8 28.5h9M8 35.5h9M47 28.5h9M47 35.5h9'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -353,6 +353,7 @@ body.locked #ws{visibility:hidden}
     <div class="wsg" id="wsExp"><span class="wsl">Export</span>
       <button type="button" class="btn primary" id="dlSolidTop" title="Download the DXF with ACIS 3D solids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v5a1 1 0 001 1h14a1 1 0 001-1v-5"/><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/></svg><span class="tx">DXF – 3D solids</span></button>
       <button type="button" class="btn sec" id="dlFacesTop" title="Download the DXF as a 3DFACE mesh, for software that cannot read ACIS">3DFACE mesh</button>
+      <button type="button" class="btn sec" id="dlSolidDwgTop" title="Download a DWG (AutoCAD 2018 format) with ACIS 3D solids">DWG</button>
     </div>
   </div>
   <div id="wsBody">
@@ -383,9 +384,11 @@ body.locked #ws{visibility:hidden}
       </div>
     </aside>
   </div>
-  <div id="wsStatus"><div id="status"></div><span class="wsSep"></span><span id="wsFoot">Pitboss v1.6 &middot; Developed by James Blyth using Claude.</span><span class="wsSep"></span><select id="unitSel" title="Drawing units of the exported DXF"><option value="m">METRES</option><option value="mm">MILLIMETRES</option></select><span class="wsSep"></span><span id="wsDxf" title="Exports are R2010 DXF with ACIS 3D solids; Z is up">R2010 DXF</span></div>
+  <div id="wsStatus"><div id="status"></div><span class="wsSep"></span><span id="wsFoot">Pitboss v1.7 &middot; Developed by James Blyth using Claude.</span><span class="wsSep"></span><select id="unitSel" title="Drawing units of the exported DXF"><option value="m">METRES</option><option value="mm">MILLIMETRES</option></select><span class="wsSep"></span><span id="wsDxf" title="Exports are R2010 DXF with ACIS 3D solids; Z is up">R2010 DXF</span></div>
 </div>
 <script>/*__CORE__*/</script>
+<script type="text/plain" id="dwgkitwasm">/*__DWGWASM__*/</script>
+<script>/*__DWGKIT__*/</script>
 <script>/*__DATA__*/</script>
 <script type="module">/*__MANIFOLD__*/
 /*__UI__*/</script>
